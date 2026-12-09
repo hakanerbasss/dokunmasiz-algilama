@@ -28,7 +28,7 @@ METIN_ESIGI = 80          # pdftotext çıktısı bundan kısaysa taranmış kab
 
 SATIR_RX = re.compile(
     r'<tr class="clickable-row"[^>]*data-file-url="(?P<url>[^"]+)"[^>]*>.*?'
-    r'<span>(?P<tarih>\d{2}\.\d{2}\.\d{4})[^<]*</span>.*?'
+    r'(?P<tarih>\d{2}\.\d{2}\.\d{4}).*?'
     r'<td>(?P<kurum>[^<]+)</td>', re.S)
 
 ALAN_RX = {
