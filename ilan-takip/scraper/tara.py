@@ -373,16 +373,15 @@ def iskur_calistir(ayar, durum, bugun, simdi_s, konu, kuru):
 
 
 def bildir_iskur(konu, yeni_ilanlar, ilk):
-    """İŞKUR 'Kurum Dışı Kamu İşçi Alımı' kaynağından gelen yeni ilanlar (CV uygunluğu etiketli)."""
+    """İŞKUR 'Kurum Dışı Kamu İşçi Alımı' kaynağından gelen yeni ilanlar (CV uygunluğu etiketli).
+    Her ilan kendi PDF linkiyle ayrı bildirim olarak gider — tek özet mesajına sıkıştırılırsa
+    hem çoğu ilan görünmüyor hem de tıklanacak bir link kalmıyordu."""
     if not yeni_ilanlar:
         return
-    if ilk or len(yeni_ilanlar) > 6:
-        satirlar = [iskur_kurumdisi.ETIKET_EMOJI.get(i["uygunluk"], "•") +
-                    f" {i['meslek']} — {i['kurum']} ({i['son_tarih']})" for i in yeni_ilanlar[:10]]
-        baslik = (f"İŞKUR kurum dışı takibi başladı: {len(yeni_ilanlar)} ilan" if ilk
-                  else f"İŞKUR: {len(yeni_ilanlar)} yeni kurum dışı ilan")
-        ntfy_gonder(konu, baslik, "\n".join(satirlar), oncelik=3, etiketler=["office"])
-        return
+    if ilk:
+        ntfy_gonder(konu, f"İŞKUR kurum dışı takibi başladı: {len(yeni_ilanlar)} ilan",
+                    "Her ilan birazdan kendi bildirimiyle, PDF linkiyle ayrı ayrı gelecek.",
+                    oncelik=3, etiketler=["office"])
     oncelik = {"yuksek": 4, "orta": 3, "dusuk": 2}
     for i in yeni_ilanlar:
         baslik, mesaj = iskur_kurumdisi.ilan_bildirim_metni(i)
