@@ -32,6 +32,9 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
+      - name: OCR bağımlılıkları (İŞKUR kurum dışı PDF'leri için)
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq tesseract-ocr tesseract-ocr-tur poppler-utils
+
       - name: Testler
         run: python3 -m unittest discover -s ilan-takip/scraper
 

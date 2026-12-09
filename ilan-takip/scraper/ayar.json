@@ -68,5 +68,12 @@
     "lisans_gerekli": ["uzman yardımcı", "müfettiş", "denetçi", "denetmen", "hesap uzman", "kontrolör", "analist", "mühendis", "araştırmacı", "yazılım geliştirici", "kaymakam", "sosyal güvenlik uzman"]},
   "bildirim_profili": "bio",
   "orta_bildirimi": true,
-  "analiz_surumu": 2
+  "analiz_surumu": 2,
+  "iskur_kurumdisi_acik": true,
+  "iskur_profil": {
+    "ehliyet_siniflari": ["B"],
+    "cinsiyet": "erkek",
+    "lisans_anahtarlari": ["biyomedikal mühendis", "elektrik", "elektronik", "mekatronik", "yazılım",
+                           "bilgisayar", "yapay zeka", "endüstri"]
+  }
 }

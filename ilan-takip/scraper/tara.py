@@ -28,6 +28,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 
 import analiz
+import iskur_kurumdisi
 
 KLASOR = Path(__file__).resolve().parent
 VERI = Path(os.environ.get("VERI_DIZINI") or KLASOR.parent / "data")
@@ -339,6 +340,55 @@ def orta_olaylari(ilanlar, yeni_idler=None, simdi=None, iller=None):
     return secilen
 
 
+def iskur_calistir(ayar, durum, bugun, simdi_s, konu, kuru):
+    """İŞKUR kurum dışı kamu işçi alımı taramasını çalıştırır ve bildirir.
+
+    ayar.json'da açıkça "iskur_kurumdisi_acik": true olmadıkça hiçbir ağ/OCR çağrısı yapmaz
+    (testler ve bu ayarı henüz açmamış ortamlar etkilenmesin)."""
+    if not ayar.get("iskur_kurumdisi_acik"):
+        return
+    iskur_ilk = "iskur_gorulen" not in durum
+    iskur_gorulen = durum.setdefault("iskur_gorulen", {})
+    try:
+        iskur_yeni, il_hatalari = iskur_kurumdisi.topla(ayar, iskur_gorulen, simdi_s)
+        if il_hatalari:
+            print(f"   İŞKUR: {len(il_hatalari)} il okunamadı: {', '.join(il_hatalari)}")
+        print(f"İŞKUR kurum dışı: {len(iskur_yeni)} yeni ilan")
+    except Exception as e:  # noqa: BLE001 - bu kaynağın hatası ana akışı durdurmasın
+        print(f"UYARI: İŞKUR kurum dışı taraması başarısız: {str(e)[:200]}")
+        iskur_yeni = []
+    if not kuru and iskur_yeni:
+        onceki_iskur = oku_json(VERI / "iskur_ilanlari.json", [])
+        bugun_s = bugun.isoformat()
+        guncel = [i for i in onceki_iskur if i.get("son_tarih", "") >= bugun_s
+                  and i["pdf_url"] not in {y["pdf_url"] for y in iskur_yeni}]
+        yaz_json(VERI / "iskur_ilanlari.json", guncel + iskur_yeni)
+    if not kuru:
+        yaz_json(VERI / "durum.json", durum)      # iskur_gorulen'i hemen kaydet (OCR pahalı, tekrar işlenmesin)
+    if konu and not kuru:
+        try:
+            bildir_iskur(konu, iskur_yeni, iskur_ilk)
+        except Exception as e:  # noqa: BLE001
+            print(f"UYARI: İŞKUR bildirimi gönderilemedi: {e}")
+
+
+def bildir_iskur(konu, yeni_ilanlar, ilk):
+    """İŞKUR 'Kurum Dışı Kamu İşçi Alımı' kaynağından gelen yeni ilanlar (CV uygunluğu etiketli)."""
+    if not yeni_ilanlar:
+        return
+    if ilk or len(yeni_ilanlar) > 6:
+        satirlar = [iskur_kurumdisi.ETIKET_EMOJI.get(i["uygunluk"], "•") +
+                    f" {i['meslek']} — {i['kurum']} ({i['son_tarih']})" for i in yeni_ilanlar[:10]]
+        baslik = (f"İŞKUR kurum dışı takibi başladı: {len(yeni_ilanlar)} ilan" if ilk
+                  else f"İŞKUR: {len(yeni_ilanlar)} yeni kurum dışı ilan")
+        ntfy_gonder(konu, baslik, "\n".join(satirlar), oncelik=3, etiketler=["office"])
+        return
+    oncelik = {"yuksek": 4, "orta": 3, "dusuk": 2}
+    for i in yeni_ilanlar:
+        baslik, mesaj = iskur_kurumdisi.ilan_bildirim_metni(i)
+        ntfy_gonder(konu, baslik, mesaj, tikla=i["pdf_url"], oncelik=oncelik.get(i["uygunluk"], 3))
+
+
 def bildir_orta(konu, ilanlar, ayar, sayfa_url, baslangic=False):
     if not ilanlar:
         return
@@ -420,6 +470,7 @@ def calistir(kuru=False, sifirla=False):
     ayar = oku_json(KLASOR / "ayar.json", {})
     simdi = simdi_al()
     bugun = simdi.date()
+    simdi_s = simdi.strftime("%Y-%m-%dT%H:%M:%SZ")
     konu = (os.environ.get("NTFY_TOPIC") or "").strip()
     if konu and not re.fullmatch(r"[A-Za-z0-9_-]{8,64}", konu):
         print("UYARI: NTFY_TOPIC geçersiz (8-64 harf/rakam/-/_); bildirim kapalı.")
@@ -465,6 +516,11 @@ def calistir(kuru=False, sifirla=False):
     if not any(d["tamam"] for d in kaynak_durumlari):
         print("Hiçbir kaynağa ulaşılamadı; çalıştırma boş geçildi.")
         return "hata"
+
+    # 1b) İŞKUR "Kurum Dışı Kamu İşçi Alımı" (il il, PDF+OCR; bildirim her uygunluk seviyesinde gönderilir)
+    # ayar.json'da açıkça "iskur_kurumdisi_acik": true olmadıkça çalışmaz (varsayılan kapalı: testler ve
+    # ayar dosyasını henüz güncellemeyen ortamlar gerçek ağ/OCR çağrısı yapmasın).
+    iskur_calistir(ayar, durum, bugun, simdi_s, konu, kuru)
 
     # 2) çözümle
     onceki = oku_json(VERI / "ilanlar.json", {})
@@ -537,7 +593,6 @@ def calistir(kuru=False, sifirla=False):
             ilan["orta_kpss"] = True        # ortaöğretim KPSS puanıyla alım (ortaöğretim profilinin listesi ve bildirimi)
         return ilan, d
 
-    simdi_s = simdi.strftime("%Y-%m-%dT%H:%M:%SZ")
     for o in adaylar:
         tk = "t:" + kisa_id(analiz.fold(o["baslik"])[:90])
         if o["id"] in gorulen or tk in tk_gorulen:
