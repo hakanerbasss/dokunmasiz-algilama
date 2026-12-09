@@ -719,7 +719,8 @@ class IzlenenKurum(Taban):
 
     def test_eski_kayitlarin_gercekleri_tazelenir(self):
         d = self.ilanlar()
-        taban = {"nedenler": [], "elendi": [], "tarih": None, "seviye": "belediye", "ilk_gorulme": "2026-10-08T00:00:00Z",
+        yakin = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=10)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        taban = {"nedenler": [], "elendi": [], "tarih": None, "seviye": "belediye", "ilk_gorulme": yakin,
                  "gercekler": {"kpss_durum": "belirsiz", "kpss_yillari": [], "puan_turleri": {}, "genel_puanlar": [],
                                "yas_siniri": None, "iller": [], "ehliyet": False, "bolumler": []}}
         d["ilanlar"] = [{**taban, "id": "e1", "baslik": self.SILE[0], "url": "https://news.google.com/rss/articles/e1",
@@ -747,7 +748,8 @@ class IzlenenKurum(Taban):
         self.ayar({**AYAR, "profiller": [{"id": "bio", "ad": "Biyomedikal"}], "gizle": {"brans": ["veteriner"], "isci": []},
                    "kaynaklar": [{"ad": "Deneme RSS", "tur": "rss", "url": "https://haber.test/feed"}]})
         d = self.ilanlar()
-        taban = {"nedenler": [], "elendi": [], "tarih": None, "kaynak": "x", "seviye": "belediye", "ilk_gorulme": "2026-10-08T00:00:00Z",
+        yakin = (dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=10)).strftime("%Y-%m-%dT%H:%M:%SZ")
+        taban = {"nedenler": [], "elendi": [], "tarih": None, "kaynak": "x", "seviye": "belediye", "ilk_gorulme": yakin,
                  "gercekler": {"kpss_durum": "belirsiz", "kpss_yillari": [], "puan_turleri": {}, "genel_puanlar": [],
                                "yas_siniri": None, "iller": [], "ehliyet": False, "bolumler": []}}
         d["ilanlar"] = [{**taban, "id": "g1", "baslik": "Belediye veteriner alacak", "url": "https://x/g1"}]
