@@ -135,7 +135,7 @@ def uygunluk_degerlendir(alanlar, profil):
     metin = ((alanlar.get("meslek") or "") + " " + (alanlar.get("kosullar") or "")).lower()
 
     def icerir(*kelimeler):
-        return any(k in metin for k in kelimeler)
+        return any(re.search(r"\b" + re.escape(k) + r"\b", metin) for k in kelimeler)
 
     if profil.get("cinsiyet") == "erkek" and icerir("bayan personel", "kadın personel", "kadın adaylar"):
         return "dusuk", "Kadın personel şartı var"
@@ -156,11 +156,9 @@ def uygunluk_degerlendir(alanlar, profil):
         if any(a in profil.get("lisans_anahtarlari", []) for a in ("yazılım", "bilgisayar", "yapay zeka")):
             return "yuksek", "Yazılım/bilgisayar alanı — yazılım becerileriniz uyabilir"
 
-    # açıkça uygun olmayan meslek dalları (profilin dışında bir branş istiyor)
-    if icerir("veteriner hekim", "diş hekim", "hemşire", "ebe", "eczac", "fizyoterapist", "mimar",
-              "ziraat mühendis", "orman mühendis", "peyzaj mimar", "öğretmenliği", "güzel sanatlar",
-              "konservatuvar", "çocuk gelişimi", "aşçı", "garson", "kasap"):
-        return "dusuk", "Farklı bir meslek/branş isteniyor"
+    # Not: meslek/branş farkı tek başına eleme sebebi değil — kullanıcı ehliyet/yaş/eğitim
+    # seviyesi dışında hiçbir ilanın otomatik elenmesini istemiyor (Gassal, temizlik görevlisi
+    # gibi manuel işler de dahil); o yüzden burada branş bazlı bir "dusuk" bloğu yok.
 
     # genel işçi/hizmet tipi: eğitim barı düşükse ve istenmeyen bir şart yoksa "orta" (başvurulabilir)
     if icerir("ilkokul", "ilköğretim", "ortaokul", "ortaöğretim", "en az lise", "okur yazar"):
